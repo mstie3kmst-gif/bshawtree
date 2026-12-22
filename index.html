@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Galactic Christmas tree</title>
-<meta name="claude:search" content="An animated full-screen Christmas tree floating in space, made for a TV in portrait mode. The tree turns slowly to show holiday, blocky voxel, tiny-builder and alien ornaments under a glowing crystal star, while candy-striped rockets chase icy manta ships around it and stars stream past. Holiday signage, ambient display, screensaver.">
+<meta name="claude:search" content="An animated full-screen Christmas tree floating in space, made for a TV in portrait mode. The tree turns slowly to show holiday ornaments, little block-built houses, tiny-builder ornaments and an alien under a glowing crystal star, while weathered metal starfighters chase armoured raiders around it, firing bolts and leaving engine trails, and stars stream past. Holiday signage, ambient display, screensaver.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
 html,body{margin:0;height:100%;background:#07040f;overflow:hidden}
@@ -19,7 +19,7 @@ body.idle{cursor:none}
 const CFG = {
   treeSpin: 0.13,      // tree rotation speed (radians per second)
   shipSpeed: 0.5,      // how fast the ships circle
-  chases: 4,           // number of rocket-vs-manta pairs
+  chases: 4,           // number of fighter-vs-raider pairs
   stars: 420,          // number of stars flying by
   starSpeed: 0.16,     // how fast they stream past
   rotate: 0            // 0, 90, 180 or 270 if the TV is on its side but the computer isn't
@@ -81,7 +81,7 @@ const glow = col => {
   g.fillStyle = q; g.fillRect(0, 0, 64, 64); return s;
 };
 const bulbs = ['#ff4a55','#ffc24a','#5fd4ff','#ff7ad0','#7dff9a'].map(glow);
-const gWarm = glow('#ffb347'), gIce = glow('#7fe3ff'), gPink = glow('#ff6fae');
+const gWarm = glow('#ffb347'), gPink = glow('#ff6fae'), gFire = glow('#ff5a2a');
 const put = (s, x, y, r) => c.drawImage(s, x - r, y - r, r * 2, r * 2);
 
 /* ============ boughs: five shades, back to front ============ */
@@ -132,18 +132,6 @@ const star5 = (g, x, y, r, col, n = 5, k = .45) => P(g, col, Array.from({length:
 const hat = (g, x, y, s, lean = 1) => { g.save(); g.translate(x, y); g.scale(s * lean, s);
   P(g, '#d9263a', [[-30, 0], [-12, -44], [22, -52], [44, -22], [24, -30], [30, 0]]); O(g, '#fff', 45, -18, 10); B(g, '#fff', -35, -8, 70, 17, 8); g.restore(); };
 
-/* little block models, drawn from a list of [x, y, z, colour] cubes */
-const vox = (cubes, s, dy = 0) => orn(g => {
-  const X = cubes.map(q => q[0] - q[1]), Y = cubes.map(q => (q[0] + q[1]) * .5 - q[2]);
-  const mx = (Math.min(...X) + Math.max(...X)) / 2, my = (Math.min(...Y) + Math.max(...Y)) / 2;
-  Ln(g, '#f0d58a', 3, [[120, 26], [120, 70]]); flat(g);
-  cubes.sort((a, b) => a[0] + a[1] + a[2] - b[0] - b[1] - b[2]).forEach(([x, y, z, col]) => {
-    const px = 120 + (x - y - mx) * s * .866, py = 128 + dy + ((x + y) * .5 - z - my) * s, w = s * .87, h = s * .5;
-    P(g, shade(col, 1.22), [[px, py - h], [px + w, py], [px, py + h], [px - w, py]]);
-    P(g, shade(col, .86), [[px - w, py], [px, py + h], [px, py + h + s], [px - w, py + s]]);
-    P(g, shade(col, .62), [[px + w, py], [px, py + h], [px, py + h + s], [px + w, py + s]]);
-  });
-});
 const box = (x0, x1, y0, y1, z0, z1, f) => { const o = []; for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) for (let z = z0; z <= z1; z++) { const k = typeof f === 'function' ? f(x, y, z) : f; if (k) o.push([x, y, z, k]); } return o; };
 
 const holiday = [
@@ -183,16 +171,48 @@ const holiday = [
     O(g, '#3a2418', 120, 152, 13, 9); O(g, '#a08070', 116, 149, 4, 2); B(g, '#1f9d5a', 82, 196, 76, 16, 8); O(g, '#ffd05a', 120, 210, 11); })
 ];
 
-const pine = (x, y, z) => { const r = [2, 2, 1, 1, 0][z - 2]; const cx = Math.abs(x - 2), cy = Math.abs(y - 2);
-  if (z < 2) return cx + cy === 0 ? '#7a4a28' : 0;
-  if (Math.max(cx, cy) > r || (r && cx + cy === 2 * r)) return 0;
-  return z === 6 ? '#ffd45a' : (x * 3 + y * 5 + z * 7) % 13 === 0 ? '#ff5870' : (x + y + z) % 5 === 0 ? '#eaf7ff' : '#1f8f6a'; };
-const voxels = [
-  vox(box(0, 3, 0, 3, 0, 3, (x, y, z) => z === 3 ? (x === 1 || y === 1 ? '#ffd45a' : '#d62a63') : (x === 1 || y === 1 ? '#ffd45a' : '#b51d52')).concat([[0, 1, 4, '#ffe58f'], [2, 1, 4, '#ffe58f'], [1, 1, 4, '#ffd45a']]), 23, 8),
-  vox(box(0, 4, 0, 4, 0, 6, pine), 19, 8),
-  vox([].concat(box(0, 4, 0, 4, 0, 0, '#eef8ff'), box(1, 3, 1, 3, 1, 2, (x, y, z) => (x === 3 && y === 2 && z === 1) ? '#ff9d3c' : (y === 3 && x === 2) ? '#ffd86b' : '#a8432f'), box(0, 4, 1, 3, 3, 3, '#eef8ff'), box(0, 4, 2, 2, 4, 4, '#ffffff'), [[1, 1, 5, '#6d6a86']]), 20, 8),
-  vox([].concat(box(0, 3, 0, 3, 0, 3, (x, y, z) => z === 3 ? ((x === 0 || y === 0 || x === 3 || y === 3) ? '#e8485a' : '#6b3a22') : z === 1 ? '#ffffff' : '#e8485a'), [[4, 1, 1, '#e8485a'], [4, 1, 2, '#e8485a'], [1, 1, 4, '#fff6ea'], [2, 2, 4, '#fff6ea']]), 22, 6),
-  vox([].concat(box(0, 2, 0, 2, 0, 3, (x, y, z) => (x === 2 && y > 0 || y === 2 && x > 0) && z < 3 ? '#f6f3ff' : '#3a4a9c'), [[2, 2, 3, '#ff9d3c'], [0, 0, 4, '#d9263a'], [1, 0, 4, '#d9263a'], [0, 1, 4, '#d9263a'], [1, 1, 4, '#d9263a'], [2, 0, 4, '#ffffff'], [2, 1, 4, '#ffffff'], [2, 2, 4, '#ffffff'], [0, 2, 4, '#ffffff'], [1, 2, 4, '#ffffff'], [1, 1, 5, '#d9263a'], [1, 1, 6, '#ffffff'], [3, 0, 0, '#ff9d3c'], [3, 2, 0, '#ff9d3c'], [2, 3, 0, '#ff9d3c']]), 23, 10)
+/* block houses: little buildings made of cubes. A colour starting with '!' glows (lit windows) */
+const house = (cubes, dy = 0) => {
+  const m = new Map(); cubes.forEach(q => q[3] ? m.set(q.slice(0, 3).join(), q) : m.delete(q.slice(0, 3).join()));   // later cubes replace earlier ones
+  const L = [...m.values()], X = L.map(q => q[0] - q[1]), Y = L.map(q => (q[0] + q[1]) * .5 - q[2]);
+  const x0 = Math.min(...X), x1 = Math.max(...X), y0 = Math.min(...Y), y1 = Math.max(...Y), s = Math.min(212 / ((x1 - x0 + 2) * .866), 196 / (y1 - y0 + 2));
+  const top = 132 - (y1 - y0 + 2) * s / 2, sp = orn(g => {
+    Ln(g, '#f0d58a', 3, [[120, 26], [120, top + s]]); flat(g);
+    const has = (x, y, z) => m.has([x, y, z].join());
+    L.sort((a, b) => a[0] + a[1] + a[2] - b[0] - b[1] - b[2]).forEach(([x, y, z, raw]) => {
+      const lit = raw[0] === '!', col = lit ? raw.slice(1) : raw, v = lit ? 1 : .94 + ((x * 7 + y * 13 + z * 5) % 5) * .03;
+      const px = 120 + (x - y - (x0 + x1) / 2) * s * .866, py = 132 + ((x + y) * .5 - z - (y0 + y1) / 2 - .5) * s, w = s * .866, k = s * .5;
+      const face = (c1, pts) => { P(g, c1, pts); g.strokeStyle = lit ? 'rgba(120,60,0,.35)' : 'rgba(10,10,40,.2)'; g.lineWidth = .8; g.stroke(); };
+      if (!has(x, y, z + 1)) face(shade(col, 1.1 * v), [[px, py - k], [px + w, py], [px, py + k], [px - w, py]]);
+      if (!has(x, y + 1, z)) face(shade(col, (lit ? 1.05 : .88) * v), [[px - w, py], [px, py + k], [px, py + k + s], [px - w, py + s]]);
+      if (!has(x + 1, y, z)) face(shade(col, (lit ? .95 : .66) * v), [[px + w, py], [px, py + k], [px, py + k + s], [px + w, py + s]]);
+    });
+  });
+  sp.big = 1.28; return sp;
+};
+const SNOW = '#f1f8ff', LIT = '!#ffd257';
+const yard = (w, d) => box(-1, w, -1, d, 0, 0, (x, y) => (x === -1 || x === w) && (y === -1 || y === d) ? 0 : SNOW);
+const gable = (w, d, z, col, wall) => { const o = []; for (let y = -1; y <= d; y++) { const hgt = Math.min(y + 1, d - y); for (let x = -1; x <= w; x++) o.push([x, y, z + hgt, (x + y * 2) % 7 === 0 || hgt === Math.floor(d / 2) ? SNOW : col]); if (hgt > 0) for (let k = 0; k < hgt; k++) for (let x = 0; x < w; x++) o.push([x, y, z + k, wall]); } return o; };
+const houses = [
+  house([].concat(yard(7, 5),                                             // berry cottage
+    box(0, 6, 0, 4, 1, 4, (x, y, z) => z === 1 ? '#6f6a8c' : (x % 6 === 0 && y % 4 === 0) ? '#fff0dc' : '#c23a55'), gable(7, 5, 5, '#5a3a8e', '#c23a55'),
+    [[3, 4, 1, '#ffcf5a'], [3, 4, 2, '#ffcf5a'], [3, 4, 3, '#2f9a63'], [1, 4, 3, LIT], [5, 4, 3, LIT], [6, 2, 3, LIT], [6, 2, 6, LIT], [1, 1, 7, '#6f6a8c'], [1, 1, 8, '#6f6a8c'], [1, 1, 9, SNOW]])),
+  house([].concat(yard(5, 5),                                             // striped lighthouse
+    box(0, 4, 0, 4, 1, 2, '#35507e'), box(1, 3, 1, 3, 3, 10, (x, y, z) => z % 4 < 2 ? '#e24a4a' : '#fff4e6'), box(0, 4, 0, 4, 11, 11, '#35507e'), box(1, 3, 1, 3, 12, 13, LIT), box(1, 3, 1, 3, 14, 14, '#e24a4a'),
+    [[2, 2, 15, SNOW], [2, 4, 1, '#ffcf5a'], [2, 4, 2, '#ffcf5a'], [4, 2, 2, LIT], [2, 3, 7, LIT], [3, 2, 9, LIT]])),
+  house([].concat(yard(5, 7),                                             // tall A-frame lodge
+    ...[0, 1, 2, 3, 4, 5].map(z => box(0, 4, Math.floor(z * .6), 6 - Math.floor(z * .6), z + 1, z + 1, (x, y) => (y === Math.floor(z * .6) || y === 6 - Math.floor(z * .6)) ? (x === 4 ? '#fff0dc' : (x + z) % 4 === 0 ? SNOW : '#1f8f8a') : '#e0935a')), box(0, 4, 3, 3, 7, 7, SNOW),
+    [[4, 3, 1, '#8c2f4c'], [4, 3, 2, '#8c2f4c'], [4, 3, 4, LIT], [4, 2, 4, LIT], [4, 4, 4, LIT], [4, 3, 5, LIT], [4, 1, 2, LIT], [4, 5, 2, LIT]])),
+  house([].concat(yard(6, 5),                                             // blue town house with a roof garden
+    box(0, 5, 0, 4, 1, 8, (x, y, z) => z === 5 || z === 1 ? '#fff0dc' : '#3f76c8'), box(-1, 5, -1, 4, 9, 9, SNOW), box(0, 4, 0, 3, 9, 9, '#e9b04a'),
+    box(1, 3, 0, 2, 10, 10, '#2c9c66'), [[2, 1, 11, '#2c9c66'], [2, 1, 12, '#ffcf5a'], [4, 3, 10, '#c23a55']],
+    [1, 4].flatMap(x => [3, 7].map(z => [x, 4, z, LIT])), [1, 3].flatMap(y => [3, 6, 7].map(z => [5, y, z, LIT])), [[2, 4, 1, '#c23a55'], [2, 4, 2, '#c23a55'], [3, 4, 1, '#c23a55'], [3, 4, 2, '#c23a55']])),
+  house([].concat(yard(7, 7),                                             // tiered lantern tower
+    box(1, 5, 1, 5, 1, 3, '#b8344a'), box(0, 6, 0, 6, 4, 4, (x, y) => (x + y) % 3 ? '#2b6e78' : SNOW), box(1, 5, 1, 5, 5, 5, '#2b6e78'), box(2, 4, 2, 4, 6, 8, '#b8344a'), box(1, 5, 1, 5, 9, 9, (x, y) => (x + y) % 3 ? '#2b6e78' : SNOW), box(2, 4, 2, 4, 10, 10, '#2b6e78'),
+    [[3, 3, 11, '#ffcf5a'], [3, 3, 12, '#ffcf5a'], [3, 5, 1, '#3b2340'], [3, 5, 2, '#3b2340'], [1, 5, 2, LIT], [5, 5, 2, LIT], [5, 3, 2, LIT], [5, 1, 2, LIT], [3, 4, 7, LIT], [4, 3, 7, LIT]])),
+  house([].concat(yard(7, 7),                                             // snow dome with a lit doorway
+    box(0, 6, 0, 6, 1, 5, (x, y, z) => { const r = Math.hypot(x - 3, y - 3, (z - 1) * 1.05); return r < 3.7 ? ((x + y + z) % 4 === 0 ? '#a9cdf0' : '#dcefff') : 0; }),
+    box(2, 4, 6, 7, 1, 3, (x, y, z) => x === 3 && z < 3 ? LIT : '#8fb8e6'), [[6, 3, 2, LIT], [3, 3, 6, '#e24a4a'], [3, 3, 7, '#e24a4a'], [4, 3, 7, '#ffcf5a']]))
 ];
 
 const gear = (g, x, y, r, n, col) => { P(g, col, Array.from({length: n * 4}, (_, i) => { const a = i / (n * 4) * TAU, q = (i % 4 < 2) ? r : r * .78; return [x + Math.cos(a) * q, y + Math.sin(a) * q]; })); };
@@ -231,11 +251,11 @@ const alien = orn(g => {
 });
 
 /* hang order, top of tree to bottom; the mix keeps every side interesting */
-const [h, v, b] = [holiday, voxels, builders];
+const [h, v, b] = [holiday, houses, builders];   // h: Christmas, v: block houses, b: builder workshop
 const hang = {
-  1: [h[0], h[1]], 2: [h[2], v[0], h[6]], 3: [h[0], h[4], h[1]], 4: [v[0], h[5], b[1], h[3]], 5: [alien, h[2], v[1], h[8], h[0]],
-  6: [h[9], b[0], h[3], v[2], h[4]], 7: [v[3], h[7], b[3], h[0], h[10], b[4]], 8: [h[1], v[4], h[5], b[2], h[2], v[0]],
-  9: [b[0], h[8], h[6], v[1], alien, h[3], b[1]], 10: [h[0], v[2], h[10], b[3], h[1], h[4], v[4]], 11: [h[7], b[4], h[2], v[3], h[9], b[2], h[5], h[3]]
+  1: [h[0], h[1]], 2: [h[2], v[5], h[6]], 3: [v[0], h[4], h[1]], 4: [v[1], h[5], v[2], h[3]], 5: [alien, v[3], h[2], v[4], h[0]],
+  6: [v[5], h[9], v[0], h[4], b[0]], 7: [v[2], h[7], v[1], h[0], v[3], h[10]], 8: [v[4], h[1], v[5], h[5], v[0], b[1]],
+  9: [v[3], h[8], v[2], alien, v[1], h[3]], 10: [v[0], h[10], v[4], b[3], v[5], h[1]], 11: [v[1], h[2], v[3], h[7], v[2], b[4], v[4], h[9]]
 };
 
 /* ============ tree ============ */
@@ -278,7 +298,7 @@ function drawTree(T) {
     const U = layers[i + 1];                    // ornaments sit over the layer just above them
     if (U) for (const q of U.o) {
       const a = q.a + spin, co = Math.cos(a); if (co < .02) continue;
-      const x = 540 + U.R * Math.sin(a) * .97, y = U.y + U.drop + U.R * TILT * co - 12, s = q.size * (.86 + .14 * co);
+      const x = 540 + U.R * Math.sin(a) * .97, y = U.y + U.drop + U.R * TILT * co - 12, s = q.size * (q.s.big || 1) * (.86 + .14 * co);
       c.save(); c.globalAlpha = Math.min(1, co * 6); c.translate(x, y); c.rotate(Math.sin(T * 1.1 + q.sw) * .06);
       c.scale(.5 + .5 * Math.min(1, co * 1.6), 1); c.drawImage(q.s, -s / 2, -8, s, s); c.restore();
     }
@@ -323,26 +343,74 @@ function drawTopper(T) {
   ring(true);
 }
 
-/* ============ ships: small flat-shaded 3D models. +z nose, +x right, +y up ============ */
-const rocket = (() => {          // Candy Comet: striped rocket, forward-swept wings
-  const f = [], prof = [[-52, 9], [-44, 17], [-26, 21], [-8, 21], [10, 18], [28, 13], [46, 0]], cols = ['#c98f2b', '#f7f4ff', '#de2440', '#f7f4ff', '#de2440', '#ffc94d'], n = 8;
-  for (let i = 0; i < 6; i++) for (let k = 0; k < n; k++) { const q = (z, r, a) => [Math.cos(a) * r, Math.sin(a) * r, z], a = k / n * TAU, e = (k + 1) / n * TAU, [A, D] = [prof[i], prof[i + 1]]; f.push({c: cols[i], p: [q(A[0], A[1], a), q(A[0], A[1], e), q(D[0], D[1], e), q(D[0], D[1], a)]}); }
-  [-1, 1].forEach(d => { f.push({c: '#1fa866', p: [[d * 17, -3, -36], [d * 17, -3, -8], [d * 66, -9, 26], [d * 62, -9, 4]]}); f.push({c: '#ffc94d', p: [[d * 62, -9, 2], [d * 66, -9, 28], [d * 72, -5, 30], [d * 68, -5, 0]]}); });
-  f.push({c: '#1fa866', p: [[0, 17, -42], [0, 18, -14], [0, 44, -46], [0, 44, -58]]}); f.push({c: '#69dcff', p: [[-8, 17, 4], [8, 17, 4], [5, 13, 24], [-5, 13, 24]]});
-  return {f, eng: [[0, 0, -56]], g: gWarm};
-})();
-const manta = (() => {           // Frost Manta: one curved wing with a long tail
-  const f = [], I = '#9fdcff', D = '#4a7fd6', V = '#6f56d9';
-  [-1, 1].forEach(d => {
-    f.push({c: I, p: [[0, 10, 34], [0, 13, -14], [d * 26, 7, -20], [d * 20, 7, 24]]}); f.push({c: D, p: [[d * 20, 7, 24], [d * 26, 7, -20], [d * 58, 14, -26], [d * 50, 14, 4]]}); f.push({c: I, p: [[d * 50, 14, 4], [d * 58, 14, -26], [d * 84, 32, -46]]});
-    f.push({c: V, p: [[0, -8, 26], [0, -8, -16], [d * 26, 7, -20], [d * 20, 7, 24]]}); f.push({c: '#ffffff', p: [[d * 8, 11, 28], [d * 14, 9, 26], [d * 17, 5, 46], [d * 12, 6, 44]]}); f.push({c: V, p: [[0, 10, 34], [d * 20, 7, 24], [0, -8, 26]]}); });
-  f.push({c: D, p: [[-6, 6, -14], [6, 6, -14], [2, 8, -54], [-2, 8, -54]]}); f.push({c: '#fff', p: [[-2, 8, -52], [2, 8, -52], [0, 14, -78]]}); f.push({c: '#ff8fd2', p: [[-6, 14, 16], [6, 14, 16], [5, 15, -4], [-5, 15, -4]]});
-  return {f, eng: [[-20, 4, -24], [20, 4, -24]], g: gIce};
-})();
 const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const norm = a => { const l = Math.hypot(...a) || 1; return a.map(q => q / l); };
 const sub = (a, b) => a.map((q, i) => q - b[i]);
+/* ============ ships: 3D models with plated, weathered hulls. +z nose, +x right, +y up ============ */
+const part = (out, faces) => {         // orient every face away from the middle of its part, so hidden sides can be skipped
+  const all = faces.flatMap(q => q.p), m = [0, 1, 2].map(i => all.reduce((s, p) => s + p[i], 0) / all.length);
+  for (const q of faces) {
+    const a = q.p[0], u = q.p[1], w = q.p[2], e = q.p[q.p.length - 1];
+    let n = cross(sub(u, a), sub(w, a)); if (Math.hypot(...n) < .01) n = cross(sub(w, a), sub(e, a));
+    if (Math.hypot(...n) < .01) continue;
+    n = norm(n); if (dot(n, sub(a, m)) < 0) n = n.map(k => -k);
+    out.push({c: q.c, p: q.p, n, g: q.glow, j: q.glow ? 1 : rr(.8, 1.12)});
+  }
+};
+const pick = (col, i, k) => typeof col === 'function' ? col(i, k) : col;
+/* hull: a chain of eight-sided sections [z, half width, top, bottom] around x, y */
+const hull = (out, x, y, secs, col, glowBack) => {
+  const oct = ([z, w, t, b]) => { const m = (t + b) / 2, h = (t - b) / 2; return [[w, h * .35], [w * .5, h], [-w * .5, h], [-w, h * .35], [-w, -h * .35], [-w * .5, -h], [w * .5, -h], [w, -h * .35]].map(q => [x + q[0], y + m + q[1], z]); };
+  const R = secs.map(oct), f = [];
+  for (let i = 0; i < R.length - 1; i++) for (let k = 0; k < 8; k++) f.push({c: pick(col, i, k), p: [R[i][k], R[i][(k + 1) % 8], R[i + 1][(k + 1) % 8], R[i + 1][k]]});
+  f.push({c: glowBack || '#23262c', p: R[0], glow: !!glowBack}, {c: '#23262c', p: R[R.length - 1]}); part(out, f);
+};
+/* wing: from root to tip, each [x, y, leading z, trailing z, thickness], split into plates */
+const wing = (out, d, A, D, span, col) => {
+  const at = (s, k, side) => { const m = A.map((q, i) => q + (D[i] - q) * s), z = m[2] + (m[3] - m[2]) * k; return [m[0] * d, m[1] + side * m[4] * (k === 0 || k === 1 ? .22 : 1), z]; }, C = [0, .22, .62, 1], f = [];
+  for (let i = 0; i < span; i++) { const s = i / span, e = (i + 1) / span;
+    for (let k = 0; k < 3; k++) for (const side of [1, -1]) f.push({c: pick(col, i, k), p: [at(s, C[k], side), at(e, C[k], side), at(e, C[k + 1], side), at(s, C[k + 1], side)]});
+    for (const k of [0, 1]) f.push({c: '#50555e', p: [at(s, k, 1), at(e, k, 1), at(e, k, -1), at(s, k, -1)]}); }
+  f.push({c: '#50555e', p: [at(1, 0, 1), at(1, .62, 1), at(1, 1, 1), at(1, 1, -1), at(1, .62, -1), at(1, 0, -1)]}); part(out, f);
+};
+const crate = (out, x, y, z, w, hh, l, col) => { const q = (a, b, e) => [x + a * w, y + b * hh, z + e * l]; part(out, [[0, 1], [1, 2], [2, 0]].flatMap(([a, b]) => [1, -1].map(s => { const o = 3 - a - b; return {c: col, p: [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([m, n]) => { const v = [0, 0, 0]; v[a] = m; v[b] = n; v[o] = s; return q(...v); })}; }))); };
+const tube = (out, x, y, z0, z1, r, col, gl) => hull(out, x, y, [[z0, r, r, -r], [z1, r, r, -r]], col, gl);
+
+const plume = (hot, mid) => { const s = sheet(64, 64), g = s.getContext('2d'), q = g.createRadialGradient(32, 32, 0, 32, 32, 32); q.addColorStop(0, '#fff'); q.addColorStop(.22, hot); q.addColorStop(.5, mid + '55'); q.addColorStop(1, mid + '00'); g.fillStyle = q; g.fillRect(0, 0, 64, 64); return s; };
+
+seed = 77;
+const lancer = (() => {              // Lancer: long-nosed patrol fighter, cranked wings, three engines
+  const f = [], H = '#c9cdcc', G = '#a3aaae', M = '#1f8a92', K = '#626872';
+  hull(f, 0, 0, [[-50, 9, 8, -7], [-40, 14, 11, -9], [-18, 15, 12, -10], [6, 13, 11, -9], [30, 9, 7, -7], [58, 5, 3, -5], [84, 1.6, 0, -3]], (i, k) => i === 4 && k < 4 ? M : (i + k) % 4 === 0 ? G : H);
+  hull(f, 0, 9, [[-4, 5, 5, -2], [8, 6, 7, -2], [22, 5, 4, -3], [34, 2, 0, -4]], (i, k) => k < 4 ? (i === 1 ? '#7f98a8' : '#2a3a48') : K);
+  hull(f, 0, 13, [[-52, 5, 6, -4], [-30, 6, 7, -5], [-6, 4, 3, -4]], K);
+  for (const d of [-1, 1]) {
+    wing(f, d, [12, 0, 16, -38, 3.4], [44, -10, -6, -44, 2.4], 3, (i, k) => k === 2 ? G : i === 2 ? M : H);
+    wing(f, d, [44, -10, -6, -44, 2.4], [80, 3, -34, -56, 1.1], 3, (i, k) => i === 1 ? M : k === 1 ? H : G);
+    wing(f, d, [7, 1, 50, 36, 1.4], [23, 4, 38, 30, .7], 1, M);
+    hull(f, d * 19, -3, [[-56, 5, 5, -5], [-48, 7, 7, -7], [-20, 7.5, 7, -7], [6, 5.5, 5, -5]], (i, k) => k % 3 ? K : G);
+    tube(f, d * 44, -11, -12, 30, 2, K); tube(f, d * 44, -11, 26, 34, 2.8, '#2b2e34'); crate(f, d * 9, 12, -26, 3, 2, 7, K); crate(f, d * 28, 0, -24, 4, 1.8, 6, G);
+    tube(f, d * 19, -3, -58, -55, 4.2, K, '#d9f4ff'); 
+  }
+  tube(f, 0, 14, -55, -51, 3.6, K, '#d9f4ff');
+  return {f, eng: [[-19, -3, -60, 1], [19, -3, -60, 1], [0, 14, -57, .8]], g: plume('#8fdcff', '#2f8dff'), trail: '90,175,255'};
+})();
+const scarab = (() => {              // Scarab: armoured raider, forward scythe arms, arched tail boom
+  const f = [], H = '#747986', G = '#575c69', M = '#d08a2c', K = '#3b3e48';
+  hull(f, 0, 0, [[-30, 12, 8, -6], [-18, 21, 13, -9], [4, 23, 12, -9], [22, 15, 7, -7], [36, 6, 1, -5]], (i, k) => i === 2 && (k === 0 || k === 2) ? M : (i * 3 + k) % 4 === 0 ? G : H);
+  hull(f, 0, 7, [[2, 9, 6, -3], [14, 9, 4, -4], [25, 5, -1, -6]], (i, k) => k < 3 ? '#7d2f2a' : K);
+  for (const d of [-1, 1]) {
+    wing(f, d, [18, 1, 10, -22, 4.5], [46, 9, 6, -18, 3.4], 2, (i, k) => k === 1 ? H : G);
+    wing(f, d, [46, 9, 6, -18, 3.4], [64, 1, 30, 4, 2.6], 2, (i, k) => i === 1 ? M : H);
+    wing(f, d, [64, 1, 30, 4, 2.6], [58, -13, 66, 52, .8], 3, (i, k) => k === 1 ? H : G);
+    tube(f, d * 13, -7, 10, 46, 1.9, K); crate(f, d * 14, 11, -10, 4, 2.4, 6, G); crate(f, d * 34, 9, -8, 5, 2, 5, K);
+    hull(f, d * 12, 0, [[-42, 5, 5, -5], [-34, 6.5, 6, -6], [-20, 6, 6, -6]], K); tube(f, d * 12, 0, -44, -41, 4, K, '#ffd9c2');
+  }
+  [[0, 8, -20, 0, 24, -38], [0, 24, -38, 0, 42, -40], [0, 42, -40, 0, 54, -22]].forEach((q, i) => { const w = 5 - i, u = q.slice(0, 3), e = q.slice(3), s = (p, o) => [[w, 0, 0], [0, o[1], o[2]], [-w, 0, 0], [0, -o[1], -o[2]]].map(k => p.map((v, m) => v + k[m])), o = [[0, 5, 5], [0, 1, 6], [0, -4, 5]][i], A = s(u, o), D = s(e, o), a = []; for (let k = 0; k < 4; k++) a.push({c: k % 2 ? G : i === 1 ? M : H, p: [A[k], A[(k + 1) % 4], D[(k + 1) % 4], D[k]]}); part(f, a); });
+  tube(f, 0, 54, -30, 6, 3, K); tube(f, 0, 54, 2, 9, 4, G);
+  return {f, eng: [[-12, 0, -46, 1], [12, 0, -46, 1]], g: plume('#ffb27a', '#ff4a26'), trail: '255,110,60'};
+})();
 const F = 1150, view = p => { const k = F / (F - p[2]); return [540 + p[0] * k, 820 + (p[1] - 820) * k + p[2] * .1, k]; };   // world y points down
 const LIGHT = norm([-.45, -.75, .6]);
 
@@ -353,20 +421,41 @@ function pose(q, u, roll) {
   const turn = sub(f2, f); let up = norm([turn[0] * 2.6, -1 + turn[1], turn[2] * 2.6]);
   let r = norm(cross(f, up)); up = cross(r, f);
   if (roll) { const co = Math.cos(roll), si = Math.sin(roll); [r, up] = [r.map((w, i) => w * co + up[i] * si), up.map((w, i) => w * co - r[i] * si)]; }
-  return {p, f, r, up};
+  return {p, f, r, up, u};
+}
+function drawTrail(m, q, o, scale, front) {      // thin ion trail that follows the flight path
+  c.globalCompositeOperation = 'lighter'; c.lineCap = 'butt';
+  let a = null;
+  for (let i = 0; i < 16; i++) {
+    const p = pathAt(q, o.u - .035 - i * .022), s = view(p);
+    if (a && (p[2] > 0) === front) Ln(c, `rgba(${m.trail},${.34 * (1 - i / 16)})`, 7 * s[2] * scale * (1 - i / 20), [a, s]);
+    a = s;
+  }
+  c.globalCompositeOperation = 'source-over';
 }
 function drawShip(m, o, T, scale) {
   const tr = q => o.p.map((w, i) => w + (o.r[i] * q[0] + o.up[i] * q[1] + o.f[i] * q[2]) * scale);
-  c.globalCompositeOperation = 'lighter';
-  for (const e of m.eng) for (let i = 7; i >= 0; i--) { const s = view(tr([e[0], e[1], e[2] - i * 11])); c.globalAlpha = (1 - i / 8) * .75; put(m.g, s[0], s[1], (21 - i * 1.8) * s[2] * scale * (1 + .12 * Math.sin(T * 40 + i))); }
-  c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
-  const eye = norm(sub([0, 820, F], o.p));
-  m.f.map(q => { const w = q.p.map(tr); let n = norm(cross(sub(w[1], w[0]), sub(w[2], w[0]))); if (dot(n, eye) < 0) n = n.map(k => -k); return {c: q.c, w, l: dot(n, LIGHT), z: w.reduce((s, k) => s + k[2], 0) / w.length}; })
-   .sort((a, b) => a.z - b.z).forEach(q => { const col = shade(q.c, .74 + .5 * Math.max(0, q.l)); P(c, col, q.w.map(view)); c.strokeStyle = col; c.lineWidth = 1; c.stroke(); });
+  const flame = () => {
+    c.globalCompositeOperation = 'lighter';
+    for (const e of m.eng) for (let i = 9; i >= 0; i--) { const s = view(tr([e[0], e[1], e[2] - i * 5])); c.globalAlpha = (1 - i / 10) * .8; put(m.g, s[0], s[1], (12 - i * .95) * e[3] * s[2] * scale * (1 + .1 * Math.sin(T * 60 + i * 2))); }
+    c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; };
+  const eye = sub([0, 820, F], o.p), away = dot(o.f, eye) < 0;
+  if (!away) flame();
+  const half = norm(LIGHT.map((q, i) => q + norm(eye)[i])), vis = [];
+  c.lineJoin = 'round';
+  for (const q of m.f) {
+    const n = [0, 1, 2].map(i => o.r[i] * q.n[0] + o.up[i] * q.n[1] + o.f[i] * q.n[2]), w = q.p.map(tr);
+    if (dot(n, sub([0, 820, F], w[0])) <= 0) continue;
+    const l = Math.max(0, dot(n, LIGHT)), sp = Math.max(0, dot(n, half)) ** 22;
+    vis.push({q, w, z: w.reduce((s, k) => s + k[2], 0) / w.length, k: q.g ? 1 : Math.min(1.7, (.58 + .72 * l) * q.j + sp * .5 + Math.max(0, n[1]) * .14)});
+  }
+  vis.sort((a, b) => a.z - b.z);
+  for (const {q, w, k} of vis) { P(c, shade(q.c, k), w.map(view)); c.strokeStyle = q.g ? '#fff' : shade(q.c, k * .62); c.lineWidth = .9; c.stroke(); }
+  if (away) flame();
 }
 
 let bolts = [], sparks = [];
-const burst = p => { for (let i = 0; i < 26; i++) { const a = Math.random() * TAU, e = Math.random() * 2 - 1, k = Math.sqrt(1 - e * e), s = 60 + Math.random() * 150; sparks.push({p: [...p], v: [Math.cos(a) * k * s, Math.sin(a) * k * s, e * s], t: 0, l: .7 + Math.random() * .9, g: [gIce, gPink, gWarm][i % 3], r: 7 + Math.random() * 12}); } };
+const burst = p => { for (let i = 0; i < 26; i++) { const a = Math.random() * TAU, e = Math.random() * 2 - 1, k = Math.sqrt(1 - e * e), s = 60 + Math.random() * 150; sparks.push({p: [...p], v: [Math.cos(a) * k * s, Math.sin(a) * k * s, e * s], t: 0, l: .7 + Math.random() * .9, g: i % 4 ? gWarm : gFire, r: 5 + Math.random() * (i % 5 ? 8 : 26)}); } };
 function step(T, dt) {
   for (const q of chases) {
     const u = T * CFG.shipSpeed;
@@ -380,10 +469,11 @@ function step(T, dt) {
   sparks = sparks.filter(k => { k.t += dt; k.p = k.p.map((w, i) => w + k.v[i] * dt); k.v = k.v.map((w, i) => w * (1 - 1.4 * dt) + (i === 1 ? 40 * dt : 0)); return k.t < k.l; });
 }
 function drawFlight(front, T) {
-  const list = []; for (const q of chases) list.push([manta, q.lead, .92], [rocket, q.tail, .95]);
+  const list = []; for (const q of chases) list.push([scarab, q.lead, .95, q], [lancer, q.tail, .95, q]);
+  for (const k of list) drawTrail(k[0], k[3], k[1], k[2], front);
   list.filter(k => (k[1].p[2] > 0) === front).sort((a, b) => a[1].p[2] - b[1].p[2]).forEach(k => drawShip(k[0], k[1], T, k[2]));
   c.globalCompositeOperation = 'lighter'; c.lineCap = 'round';
-  for (const k of bolts) if ((k.a[2] > 0) === front) { const a = view(k.a), e = view(k.b); Ln(c, 'rgba(255,190,90,.55)', 9 * a[2], [e, a]); Ln(c, '#fff6d8', 3 * a[2], [e, a]); }
+  for (const k of bolts) if ((k.a[2] > 0) === front) { const a = view(k.a), e = view(k.b); Ln(c, 'rgba(70,255,190,.5)', 6 * a[2], [e, a]); Ln(c, '#e6fff6', 2.2 * a[2], [e, a]); }
   for (const k of sparks) if ((k.p[2] > 0) === front) { const s = view(k.p); c.globalAlpha = 1 - k.t / k.l; put(k.g, s[0], s[1], k.r * s[2]); }
   c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
 }
